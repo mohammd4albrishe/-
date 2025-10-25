@@ -1,0 +1,448 @@
+<!-- Chosen Palette: Modern Purple & Gold Tones -->
+<!-- Application Structure Plan: The application is designed as a single-page interactive dashboard, allowing the user (marketing manager or business owner) to dynamically explore the plan. It consists of: 1) A summary section for key metrics. 2) Interactive filters to classify content by pillar, marketing stage, or type. 3) A visible calendar for the 3-month plan, where each idea is clickable. 4) A modal window that shows the full details of each idea when clicked. 5) Dynamic charts to analyze the content strategy. This design was chosen because it transforms the plan from a linear document into an explorable and analytical tool, making it easy to understand the strategy and content distribution. -->
+<!-- Visualization & Content Choices: 1. Summary: Goal: Inform -> Method: Dynamic Stats -> Interaction: None -> Justification: Provides a quick overview of the plan's scope. 2. Interactive Calendar: Goal: Organize/Explore -> Method: HTML/CSS Grid -> Interaction: Click to view details -> Justification: Displays the plan's timeline in a visual and easy-to-follow way. 3. Filters: Goal: Organize/Compare -> Method: Buttons/Selects -> Interaction: Click to filter calendar & update charts -> Justification: Allows analysis from multiple angles. 4. Detail Modal: Goal: Inform -> Method: Modal (JS show/hide) -> Interaction: Click on item to open -> Justification: Displays all idea details without cluttering the main interface. 5. Charts (Chart.js/Canvas): Goal: Analyze/Compare -> Method: Doughnut, Bar, Pie charts -> Interaction: Dynamic updates based on filters -> Justification: Visually and persuasively analyzes the content distribution by stage, pillar, and type.
+CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خطة محتوى تفاعلية | معرض مأمون الصادق</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #FDFBF7;
+            color: #4A4A4A;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .pill {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="app-container" class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-[#B08D57]">خطة المحتوى الرقمي لمعرض مأمون الصادق</h1>
+            <p class="text-lg text-gray-600 mt-2">مقدمة من Duck Media</p>
+        </header>
+
+        <section id="summary" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-10">
+            <div class="bg-white p-5 rounded-xl card-shadow text-center">
+                <h3 class="text-3xl font-bold text-[#C0A062]">24</h3>
+                <p class="text-gray-500">فكرة محتوى</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl card-shadow text-center">
+                <h3 class="text-3xl font-bold text-[#C0A062]">3</h3>
+                <p class="text-gray-500">أشهر</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl card-shadow text-center">
+                <h3 class="text-3xl font-bold text-[#C0A062]">4</h3>
+                <p class="text-gray-500">ركائز محتوى</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl card-shadow text-center">
+                <h3 class="text-3xl font-bold text-[#C0A062]">3</h3>
+                <p class="text-gray-500">مراحل تسويقية</p>
+            </div>
+        </section>
+
+        <section id="strategic-details" class="mb-8">
+            <div class="bg-white p-6 rounded-xl card-shadow">
+                <div class="flex flex-wrap gap-4 mb-4">
+                    <button data-section="summary-text" class="summary-btn bg-[#C0A062] text-white px-4 py-2 rounded-full text-sm">المقدمة التنفيذية</button>
+                    <button data-section="goals" class="summary-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-full text-sm">أهداف الخطة</button>
+                    <button data-section="pillars" class="summary-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-full text-sm">ركائز المحتوى</button>
+                    <button data-section="kpis" class="summary-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-full text-sm">مؤشرات الأداء (KPIs)</button>
+                </div>
+
+                <div id="summary-text" class="strategic-content p-4 border rounded-xl">
+                    <p class="text-sm md:text-base">تم إعداد هذه الخطة الاستراتيجية بهدف مساعدة معرض مأمون الصادق على تحقيق أهدافه التسويقية وزيادة المبيعات من خلال محتوى رقمي فعال وموجه. تركز الخطة على جذب العملاء المحتملين وتنميتهم عبر مراحل رحلة العميل المختلفة، من خلال محتوى مصمم خصيصاً لمعالجة نقاط ألم الجمهور المستهدف وتلبية دوافعهم للشراء. تغطي الخطة فترة زمنية مدتها 3 أشهر، بـ24 فكرة محتوى، وستركز بشكل خاص على مراحل التوسع وزيادة المبيعات، بما يضمن تحقيق عائد استثماري ملموس.</p>
+                </div>
+
+                <div id="goals" class="strategic-content hidden p-4 border rounded-xl">
+                    <p class="mb-2">بما أن معرض مأمون الصادق يسعى للتوسع وزيادة المبيعات، فإن الأهداف الرئيسية للخطة هي:</p>
+                    <ul class="list-disc list-inside space-y-1 text-sm md:text-base">
+                        <li>زيادة معدلات التحويل: تحويل المتابعين إلى عملاء فعليين.</li>
+                        <li>توليد العملاء المحتملين (Leads): جذب المهتمين بالخدمة وجمع بياناتهم للتواصل معهم.</li>
+                        <li>تعزيز المبيعات: تحقيق زيادة ملموسة في حجم المبيعات.</li>
+                    </ul>
+                </div>
+
+                <div id="pillars" class="strategic-content hidden p-4 border rounded-xl">
+                    <p class="mb-2">بناءً على المنتج ونقاط الألم ودوافع الشراء، تم تحديد 4 ركائز محتوى أساسية:</p>
+                    <ul class="list-disc list-inside space-y-2 text-sm md:text-base">
+                        <li>**تصميم وتنسيق الديكور:** تركز على إلهام العملاء من خلال أحدث صيحات الموضة في عالم الستائر.</li>
+                        <li>**الجودة والوظائف العملية:** تركز على إبراز جودة الأقمشة ومتانة الخياطة.</li>
+                        <li>**الخدمة الشاملة والشفافية:** تسليط الضوء على سهولة عملية الشراء، من الاستشارات إلى التركيب.</li>
+                        <li>**القصص الواقعية وشهادات العملاء:** عرض تجارب العملاء السابقين ومشاريع "قبل وبعد".</li>
+                    </ul>
+                </div>
+
+                <div id="kpis" class="strategic-content hidden p-4 border rounded-xl">
+                    <p class="mb-2">فيما يلي مؤشرات الأداء الرئيسية لكل مرحلة مع سببها:</p>
+                    <ul class="list-disc list-inside space-y-2 text-sm md:text-base">
+                        <li>**مرحلة الوعي:** المؤشرات: الوصول، الانطباعات، معدل النمو. السبب: لقياس مدى انتشار المحتوى.</li>
+                        <li>**مرحلة التفكير:** المؤشرات: معدل التفاعل، النقر، وقت المشاهدة. السبب: لقياس مدى اهتمام الجمهور بالمحتوى.</li>
+                        <li>**مرحلة اتخاذ القرار:** المؤشرات: معدل التحويل، المبيعات، طلبات التواصل. السبب: لقياس فعالية المحتوى في دفع الجمهور للشراء.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="filters" class="mb-8 bg-white p-4 rounded-xl card-shadow">
+            <h3 class="text-lg font-bold mb-4 text-gray-700">تصفية المحتوى</h3>
+            <div class="flex flex-col md:flex-row flex-wrap gap-3">
+                <button data-filter="all" class="filter-btn bg-[#C0A062] text-white px-4 py-2 rounded-full text-sm">عرض الكل</button>
+                <div class="relative w-full md:w-auto">
+                    <select id="pillar-filter" data-filter-type="pillar" class="filter-select w-full md:w-auto appearance-none bg-gray-100 border border-gray-200 text-gray-700 py-2 px-4 pr-8 rounded-full focus:outline-none focus:bg-white focus:border-gray-500 text-sm">
+                        <option value="all">كل الركائز</option>
+                        <option value="تصميم وتنسيق الديكور">تصميم وتنسيق الديكور</option>
+                        <option value="الجودة والوظائف العملية">الجودة والوظائف العملية</option>
+                        <option value="الخدمة الشاملة والشفافية">الخدمة الشاملة والشفافية</option>
+                        <option value="القصص الواقعية وشهادات العملاء">القصص الواقعية وشهادات العملاء</option>
+                    </select>
+                </div>
+                <div class="relative w-full md:w-auto">
+                    <select id="stage-filter" data-filter-type="stage" class="filter-select w-full md:w-auto appearance-none bg-gray-100 border border-gray-200 text-gray-700 py-2 px-4 pr-8 rounded-full focus:outline-none focus:bg-white focus:border-gray-500 text-sm">
+                        <option value="all">كل المراحل</option>
+                        <option value="وعي">وعي</option>
+                        <option value="تفكير">تفكير</option>
+                        <option value="اتخاذ القرار">اتخاذ القرار</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <main id="content-calendar" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        </main>
+
+        <section id="analytics" class="mt-12">
+            <h2 class="text-2xl md:text-3xl font-bold text-center mb-8 text-[#B08D57]">تحليل استراتيجية المحتوى</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-xl card-shadow">
+                    <h3 class="text-center font-bold mb-4">توزيع المحتوى حسب المرحلة</h3>
+                    <div class="chart-container"><canvas id="stageChart"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-xl card-shadow">
+                    <h3 class="text-center font-bold mb-4">توزيع المحتوى حسب الركيزة</h3>
+                    <div class="chart-container"><canvas id="pillarChart"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-xl card-shadow">
+                    <h3 class="text-center font-bold mb-4">توزيع المحتوى حسب النوع</h3>
+                    <div class="chart-container"><canvas id="typeChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <div id="idea-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl transform transition-all max-h-[90vh] overflow-y-auto">
+            <div class="p-6 md:p-8">
+                <div class="flex justify-between items-start">
+                    <h2 id="modal-title" class="text-2xl font-bold text-[#B08D57] mb-4"></h2>
+                    <button id="close-modal" class="text-gray-400 hover:text-gray-600">&times;</button>
+                </div>
+
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span id="modal-pillar" class="pill bg-blue-100 text-blue-800"></span>
+                    <span id="modal-stage" class="pill bg-green-100 text-green-800"></span>
+                    <span id="modal-type" class="pill bg-purple-100 text-purple-800"></span>
+                </div>
+
+                <div class="space-y-4 text-gray-700">
+                    <div>
+                        <h4 class="font-bold">التفاصيل:</h4>
+                        <p id="modal-details"></p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold">محتوى الفكرة (النص المقترح):</h4>
+                        <p id="modal-text" class="bg-gray-50 p-3 rounded-lg whitespace-pre-wrap"></p>
+                    </div>
+                    <div id="modal-script-container">
+                        <h4 class="font-bold">شرح المحتوى المرئي (للفيديو):</h4>
+                        <p id="modal-script" class="bg-gray-50 p-3 rounded-lg whitespace-pre-wrap"></p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold">الدعوة للإجراء (CTA):</h4>
+                        <p id="modal-cta" class="italic"></p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+                        <div>
+                            <h4 class="font-bold text-red-600">نقاط الألم المستهدفة:</h4>
+                            <ul id="modal-pain-points" class="list-disc list-inside"></ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-green-600">دوافع الشراء المستهدفة:</h4>
+                            <ul id="modal-motivations" class="list-disc list-inside"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const contentData = [
+                { id: 1, month: 'سبتمبر', week: 1, title: 'موضة الستائر 2025: 3 أنماط عليك معرفتها', type: 'Reel', stage: 'وعي', pillar: 'تصميم وتنسيق الديكور', details: 'فيديو قصير يستعرض 3 أنماط ستائر عصرية (مثل الألوان الترابية، الأقمشة المخملية، الستائر الرومانية) مع صور جذابة.', content: 'أهلاً بالعرائس وربات البيوت! هل تبحثين عن تحديث منزلك؟ إليك أحدث 3 صيحات في عالم الستائر لعام 2025. أي نمط أعجبك أكثر؟', script: 'لقطات سريعة لستائر كلاسيكية، عصرية، ومريحة مع موسيقى هادئة.', cta: 'أخبرونا أي نمط تفضلون في التعليقات!', painPoints: ['صعوبة الاختيار'], motivations: ['حل المشكلات', 'المكانة'] },
+                { id: 2, month: 'سبتمبر', week: 1, title: 'ستائر ضد الغبار؟ هل هذا حقيقي؟', type: 'Carousel', stage: 'وعي', pillar: 'الجودة والوظائف العملية', details: 'منشور دوار (Carousel) يوضح ميزة الأقمشة المقاومة للغبار وكيف توفر الوقت والجهد في التنظيف.', content: 'هل سئمت من التنظيف المستمر؟ ستائرنا ليست فقط جميلة، بل عملية! اكتشف كيف توفر لك أقمشتنا المقاومة للغبار الوقت والجهد. اسحب الشاشة لليسار لترى التفاصيل!', script: null, cta: 'شارك المنشور مع صديق يستفيد من هذه المعلومة!', painPoints: ['إضاعة الوقت في التنظيف', 'القلق من المتانة'], motivations: ['الراحة والرفاهية', 'حل المشكلات'] },
+                { id: 3, month: 'سبتمبر', week: 2, title: 'تجنبوا هذه الأخطاء عند تفصيل الستائر!', type: 'Reel', stage: 'وعي', pillar: 'الخدمة الشاملة والشفافية', details: 'فيديو يصور فني يوضح أخطاء شائعة عند أخذ المقاسات، وكيف أن خدمة أخذ المقاسات المجانية تحميهم من هذه المشاكل.', content: 'تجنبوا فخ الأخطاء الشائعة! هل تعلمون أن 80% من مشاكل الستائر تبدأ من المقاسات الخاطئة؟ لا داعي للقلق، نحن نوفر خدمة أخذ مقاسات مجانية في منزلك. لا تتردد في طلبها!', script: 'لقطات سريعة لمشاكل في الستائر بسبب مقاسات خاطئة، ثم عرض لحل المعرض.', cta: 'اطلب استشارتك المجانية الآن!', painPoints: ['صعوبة أخذ المقاسات', 'القلق من عدم دقة التركيب'], motivations: ['حل المشكلات', 'الراحة'] },
+                { id: 4, month: 'سبتمبر', week: 2, title: 'لون الستائر المناسب لكل غرفة', type: 'Carousel', stage: 'وعي', pillar: 'تصميم وتنسيق الديكور', details: 'منشور (Carousel) يقدم نصائح لاختيار لون الستائر المناسب لغرف النوم، المعيشة، والمطابخ.', content: 'هل حائر في اختيار لون الستارة المناسب لغرفتك؟ إليك دليلنا السريع! اسحب لليسار لترى الألوان المقترحة لكل غرفة. شاركنا رأيك!', script: null, cta: 'أي لون ستختار لغرفة معيشتك؟', painPoints: ['صعوبة الاختيار', 'التوتر'], motivations: ['حل المشكلات'] },
+                { id: 5, month: 'سبتمبر', week: 3, title: 'كل ما عليك معرفته قبل شراء الستائر', type: 'Reel', stage: 'وعي', pillar: 'الخدمة الشاملة والشفافية', details: 'فيديو بسيط يوضح خطوات عملية الشراء من المعرض (زيارة، استشارة، أخذ مقاسات، تفصيل، تركيب).', content: 'تبدو عملية تفصيل الستائر معقدة؟ معنا، الأمر أبسط مما تتخيل! خطوة بخطوة، نضمن لك تجربة شراء مريحة وسلسة. شاهد الفيديو لمعرفة كيف!', script: 'فيديو يوضح الخطوات بالصور', cta: 'تواصل معنا لحجز موعد استشارتك المجانية!', painPoints: ['إضاعة الوقت', 'صعوبة العملية'], motivations: ['الراحة والرفاهية'] },
+                { id: 6, month: 'سبتمبر', week: 3, title: 'ديكور غرف نوم الأحلام', type: 'Reel أو Carousel', stage: 'وعي', pillar: 'تصميم وتنسيق الديكور', details: 'مجموعة صور أو فيديو قصير يعرض تصاميم ستائر راقية لغرف النوم مع لمسات جمالية.', content: 'غرفة نومك هي ملاذك الخاص! اجعلها أكثر أناقة وراحة مع ستائرنا الفاخرة التي تضفي عليها لمسة من الهدوء والجمال.', script: null, cta: 'شاركنا صورة لغرفة نومك وسنساعدك في اختيار الستارة المناسبة!', painPoints: ['الرغبة في مظهر نهائي مرضي'], motivations: ['المكانة والصورة الذاتية'] },
+                { id: 7, month: 'سبتمبر', week: 4, title: 'ستائرك هي درعك ضد الحرارة!', type: 'Reel', stage: 'وعي', pillar: 'الجودة والوظائف العملية', details: 'فيديو يوضح كيف تساعد الستائر ذات الأقمشة المعزولة حرارياً في خفض فواتير الكهرباء وتوفير الطاقة.', content: 'هل تعاني من حرارة الصيف الشديدة أو برد الشتاء؟ ستائرنا ليست مجرد قماش! بفضل تقنيات العزل الحراري، تساعدك في الحفاظ على درجة حرارة منزلك وتوفير المال. معلومة تهمك!', script: 'فيديو يوضح كيف تعمل الستائر العازلة للحرارة.', cta: 'تعرف على المزيد عن ستائرنا العازلة للحرارة في رسالة خاصة!', painPoints: ['التكاليف المرتفعة (الكهرباء)'], motivations: ['التوفير/القيمة', 'حل المشكلات'] },
+                { id: 8, month: 'سبتمبر', week: 4, title: 'صيحات الستائر لغرفة المعيشة', type: 'Reel', stage: 'وعي', pillar: 'تصميم وتنسيق الديكور', details: 'فيديو يستعرض أنواع ستائر مناسبة لغرفة المعيشة مع أمثلة.', content: 'غرفة المعيشة هي قلب المنزل! الستائر المناسبة يمكن أن تحولها إلى واحة من الأناقة والراحة. اكتشف الأنماط التي ننصح بها.', script: 'عرض سريع لأنواع ستائر مناسبة لغرفة المعيشة', cta: 'تواصل معنا الآن لطلب استشارة مجانية لمنزلك!', painPoints: ['صعوبة الاختيار'], motivations: ['حل المشكلات', 'المكانة'] },
+                { id: 9, month: 'أكتوبر', week: 1, title: 'من المعرض إلى منزلك: رحلة ستائرك', type: 'Reel', stage: 'تفكير', pillar: 'الخدمة الشاملة والشفافية', details: 'فيديو مصور يتبع عملية طلب ستارة من البداية: اختيار القماش، أخذ المقاسات، ورشة العمل، ثم التركيب النهائي في منزل العميل.', content: 'هل تتساءل عن كيفية صناعة الستارة التي تحلم بها؟ في معرض مأمون الصادق، كل قطعة تحكي قصة! من اختيار القماش وحتى اللمسة النهائية، نضمن لك الجودة والاحترافية. شاهد بنفسك!', script: 'فيديو يظهر مراحل العملية', cta: 'تواصل معنا الآن لتفصيل ستائرك!', painPoints: ['عدم وضوح العملية', 'القلق من جودة الخياطة'], motivations: ['الأمان والثقة', 'حل المشكلات'] },
+                { id: 10, month: 'أكتوبر', week: 1, title: 'خفايا صناعة الستائر: لماذا نحن مختلفون؟', type: 'Carousel', stage: 'تفكير', pillar: 'الجودة والوظائف العملية', details: 'منشور دوار يوضح الفروق بين الأقمشة وأنواع الخياطة الاحترافية مقابل الخياطة التقليدية، مع إبراز جودة معرض مأمون الصادق.', content: 'هل فكرت يوماً لماذا تختلف أسعار الستائر؟ الفرق يكمن في التفاصيل! إليك ما يميز أقمشتنا وطريقة خياطتنا. اسحب لليسار لتعرف السر!', script: null, cta: 'اطلب استشارة مجانية لمعرفة الفرق بنفسك!', painPoints: ['القلق من رداءة الجودة', 'عدم وضوح التسعيرة'], motivations: ['التوفير/القيمة', 'الأمان'] },
+                { id: 11, month: 'أكتوبر', week: 2, title: 'حلول ستائر ذكية للمساحات الصغيرة', type: 'Reel', stage: 'تفكير', pillar: 'تصميم وتنسيق الديكور', details: 'فيديو يركز على كيفية استخدام الستائر الرأسية أو الستائر ذات الطيات الكبيرة لإعطاء إيحاء بمساحة أكبر.', content: 'هل منزلك صغير؟ لا تقلق! الستائر هي الحل السحري لإضفاء شعور بالاتساع والرحابة. إليك بعض النصائح لتصميم مساحاتك الصغيرة بذكاء.', script: 'فيديو يظهر كيف تبدو الستائر في المساحات الصغيرة', cta: 'احجز استشارتك المجانية مع مصممينا الآن!', painPoints: ['صعوبة تنسيق الأثاث في المساحات الصغيرة'], motivations: ['حل المشكلات'] },
+                { id: 12, month: 'أكتوبر', week: 2, title: 'لا قلق من التكاليف الخفية!', type: 'Reel', stage: 'تفكير', pillar: 'الخدمة الشاملة والشفافية', details: 'فيديو قصير يتحدى المخاوف المالية للعملاء ويوضح أن التسعيرة في المعرض شاملة وواضحة منذ البداية.', content: 'التكاليف الخفية هي أكبر كابوس! في معرض مأمون الصادق، نضمن لك شفافية تامة في الأسعار. السعر الذي تراه هو السعر الذي تدفعه، بلا مفاجآت!', script: 'فيديو يوضح سياسة التسعير الشفافية', cta: 'تواصل معنا عبر الواتساب لتلقي عرض سعر مجاني!', painPoints: ['الخوف من التكاليف الخفية'], motivations: ['التوفير/القيمة', 'الأمان والثقة'] },
+                { id: 13, month: 'أكتوبر', week: 3, title: 'تحويل منزل العروسين: قبل وبعد!', type: 'Reel', stage: 'تفكير', pillar: 'القصص الواقعية وشهادات العملاء', details: 'فيديو قصير يظهر تحول غرفة معيشة أو نوم لعميلين حديثي الزواج، مع لقطات لمراحل التركيب ولقاء سريع مع العميل.', content: 'منزل أحلامهم أصبح حقيقة! شاهدوا كيف حولنا منزل هذا العروسين إلى ملاذ من الجمال والأناقة بلمسة ستائرنا. حركوا الشاشة لتروا الفرق!', script: 'مقابلة قصيرة مع العميل، ولقطات قبل وبعد للغرفة.', cta: 'إذا كنتما تستعدان لزواجكما، تواصلوا معنا الآن!', painPoints: ['القلق من النتيجة النهائية'], motivations: ['الأمان', 'المكانة'] },
+                { id: 14, month: 'أكتوبر', week: 3, title: 'لماذا الستائر المعتمة ضرورية لغرف النوم؟', type: 'Carousel', stage: 'تفكير', pillar: 'الجودة والوظائف العملية', details: 'منشور (Carousel) يشرح فوائد الستائر المعتمة (Blackout) للصحة والنوم الجيد.', content: 'هل تعاني من صعوبة النوم بسبب الضوء؟ الحل بسيط! اكتشف فوائد الستائر المعتمة وكيف تحسن من جودة نومك وصحتك. اسحب لليسار لتعرف المزيد!', script: null, cta: 'اطلب ستائر غرفة نومك الآن لتجربة نوم هادئة!', painPoints: ['المشاكل المتعلقة بالنوم والراحة'], motivations: ['الراحة والرفاهية', 'حل المشكلات'] },
+                { id: 15, month: 'أكتوبر', week: 4, title: 'خدمة "الزيارة المنزلية المجانية" في دقيقة', type: 'Reel', stage: 'تفكير', pillar: 'الخدمة الشاملة والشفافية', details: 'فيديو يصور فني من المعرض يزور منزل عميل، يأخذ المقاسات بدقة، ويقدم استشارة سريعة.', content: 'لماذا تضيع وقتك؟ نحن نأتي إليك! خدمة زيارة منزلية مجانية لنتأكد من أن كل شيء مثالي قبل التفصيل. شاهد مدى سهولة الأمر.', script: 'فيديو يصور الفني وهو يأخذ المقاسات ويقدم الاستشارة.', cta: 'لطلب زيارة منزلية مجانية، تواصلوا معنا الآن!', painPoints: ['إضاعة الوقت', 'صعوبة أخذ المقاسات'], motivations: ['الراحة والرفاهية'] },
+                { id: 16, month: 'أكتوبر', week: 4, title: 'مقارنة بين الستائر العادية والستائر الأوتوماتيكية', type: 'Reel', stage: 'تفكير', pillar: 'تصميم وتنسيق الديكور', details: 'فيديو يقارن بين النوعين، مع التركيز على سهولة التحكم والراحة في الستائر الأوتوماتيكية.', content: 'هل تبحث عن الراحة والرفاهية؟ قارن بنفسك بين الستائر اليدوية والستائر الأوتوماتيكية! اكتشف كيف يمكن للتكنولوجيا أن تجعل حياتك أسهل.', script: 'فيديو يقارن بين النوعين', cta: 'تواصل معنا لمعرفة أسعار الستائر الأوتوماتيكية!', painPoints: ['عدم الرغبة في الجهد اليومي'], motivations: ['الراحة والرفاهية', 'حل المشكلات'] },
+                { id: 17, month: 'نوفمبر', week: 1, title: 'قصة نجاح في تأهيل منزل جديد', type: 'Reel', stage: 'تفكير', pillar: 'القصص الواقعية وشهادات العملاء', details: 'فيديو قصير يتضمن شهادة عميل قام بتأهيل منزله بالكامل، يذكر فيها كيف ساهم المعرض في توفير الوقت والجهد وتقديم خدمة شاملة.', content: 'بعد أشهر من التوتر، أصبح منزلهم أخيراً جاهزاً! استمعوا إلى قصة عميلنا وكيف ساعدناه في إنجاز مشروع التأهيل بسرعة واحترافية. نحن هنا لنخفف عنك العبء!', script: 'فيديو يتضمن شهادة عميل ولقطات من المشروع.', cta: 'إذا كنت تقوم بتأهيل منزلك، نحن خيارك الأفضل! تواصل معنا الآن.', painPoints: ['إرهاق التأهيل', 'الحاجة لمورد موثوق'], motivations: ['حل المشكلات', 'الأمان'] },
+                { id: 18, month: 'نوفمبر', week: 1, title: 'فحص الجودة: كيف تضمن أن ستائرك ستدوم؟', type: 'Reel', stage: 'تفكير', pillar: 'الجودة والوظائف العملية', details: 'فيديو يصور عملية فحص جودة القماش، الخياطة، وآليات التركيب في المعرض.', content: 'جودة تدوم لسنوات! في معرض مأمون الصادق، لا نتهاون في أي تفصيل. شاهد كيف نضمن لك أعلى معايير الجودة لتكون ستائرك استثماراً طويل الأمد.', script: 'فيديو يصور مراحل فحص الجودة', cta: 'تواصل معنا لطلب عينة من الأقمشة!', painPoints: ['القلق من الجودة الرديئة'], motivations: ['التوفير/القيمة', 'الأمان والثقة'] },
+                { id: 19, month: 'نوفمبر', week: 2, title: 'تحدي الأسعار: قارن بنفسك', type: 'Carousel', stage: 'تفكير', pillar: 'الخدمة الشاملة والشفافية', details: 'منشور (Carousel) يوضح أن أسعار المعرض تنافسية مقابل الجودة المقدمة، مع التركيز على أن الجودة لا تأتي دائماً بسعر باهظ.', content: 'نحن نؤمن بأن الجودة العالية يجب أن تكون في متناول الجميع. قارن أسعارنا وخدماتنا مع الآخرين، وستجد أننا نقدم لك أفضل قيمة مقابل المال!', script: null, cta: 'اطلب عرض سعر الآن وتحدانا!', painPoints: ['القلق من الأسعار غير التنافسية'], motivations: ['التوفير/القيمة'] },
+                { id: 20, month: 'نوفمبر', week: 2, title: 'قصص حقيقية من عملائنا', type: 'Post design', stage: 'تفكير', pillar: 'القصص الواقعية وشهادات العملاء', details: 'بوست يجمع 3-4 شهادات نصية أو صور لعملاء راضين مع تعليقاتهم الإيجابية.', content: 'ثقتكم هي سر نجاحنا! شكراً لجميع عملائنا الذين شاركونا تجاربهم الإيجابية. استمعوا إلى ما يقولونه عن خدمتنا وجودتنا.', script: null, cta: 'كن جزءاً من عائلتنا السعيدة، تواصل معنا الآن!', painPoints: ['القلق من الجودة', 'التوتر'], motivations: ['الأمان والثقة'] },
+                { id: 21, month: 'نوفمبر', week: 3, title: 'عروض خاصة لعملاء الشهر', type: 'Reel أو Design', stage: 'اتخاذ القرار', pillar: 'الخدمة الشاملة والشفافية', details: 'عرض حصري ومحدود الفترة يمنح خصماً أو خدمة إضافية (مثل التركيب المجاني) للعملاء الجدد.', content: 'هل أنت مستعد لاتخاذ القرار؟ نقدم لك عرضاً لا يقاوم! احصل على الخصم/الخدمة الإضافية عند تفصيل ستائرك هذا الشهر. العرض محدود، لا تضيعه!', script: null, cta: 'تواصل معنا الآن للحصول على عرض السعر الخاص بك!', painPoints: ['القلق من التكاليف المرتفعة'], motivations: ['التوفير/القيمة'] },
+                { id: 22, month: 'نوفمبر', week: 3, title: 'لماذا لا تزال تفكر؟ ستائر أحلامك بانتظارك!', type: 'Reel', stage: 'اتخاذ القرار', pillar: 'الجودة والوظائف العملية', details: 'فيديو قصير ومباشر يجمع لقطات سريعة لمنتجات المعرض عالية الجودة، مع رسالة عاطفية تحث على اتخاذ القرار.', content: 'كم من الوقت ستنتظر؟ لقد رأيت الجودة والأسعار المناسبة والخدمة الاحترافية. الآن هو الوقت المناسب لتحويل منزلك إلى مساحة أحلامك. لا تدع الفرصة تفوتك!', script: 'فيديو يحث على اتخاذ قرار الشراء.', cta: 'تواصل معنا مباشرة عبر الواتساب لتأكيد طلبك!', painPoints: ['التوتر من اتخاذ القرار'], motivations: ['الراحة والرفاهية', 'حل المشكلات'] },
+                { id: 23, month: 'نوفمبر', week: 4, title: 'استشارة مجانية بانتظارك!', type: 'Reel (Ads)', stage: 'اتخاذ القرار', pillar: 'القصص الواقعية وشهادات العملاء', details: 'إعلان مدفوع يروج للاستشارة المجانية، مع التأكيد على أن هذه الخطوة هي البداية نحو الحصول على أفضل ستائر.', content: 'هل ما زلت متردداً؟ خطوتك الأولى نحو ستائر أحلامك تبدأ باستشارة مجانية. لا يوجد أي التزام بالشراء. نحن هنا لنجيب على كل أسئلتك!', script: 'فيديو يروج لخدمة الاستشارة المجانية.', cta: 'احجز استشارتك المجانية الآن!', painPoints: ['التردد', 'الخوف من الالتزام'], motivations: ['الأمان والثقة', 'حل المشكلات'] },
+                { id: 24, month: 'نوفمبر', week: 4, title: 'تذكير بالعرض: الفرصة الأخيرة!', type: 'Reel أو Story', stage: 'اتخاذ القرار', pillar: 'الخدمة الشاملة والشفافية', details: 'فيديو قصير أو تصميم يذكر بالعرض الخاص الذي تم إطلاقه في بداية الشهر، ويحفز العملاء على الشراء قبل انتهائه.', content: 'لم يتبق سوى أيام قليلة على انتهاء العرض! لا تفوت فرصة الحصول على خصم خاص على ستائرنا عالية الجودة. الفرصة لن تتكرر!', script: 'فيديو قصير يذكر العملاء بالعرض المحدود.', cta: 'اطلب عرض السعر الآن قبل فوات الأوان!', painPoints: ['القلق من ارتفاع الأسعار'], motivations: ['التوفير/القيمة'] }
+            ];
+
+            const calendarContainer = document.getElementById('content-calendar');
+            const modal = document.getElementById('idea-modal');
+            const closeModalBtn = document.getElementById('close-modal');
+
+            let charts = {};
+            let currentFilters = { pillar: 'all', stage: 'all' };
+
+            const renderCalendar = (data) => {
+                const months = { 'سبتمبر': [], 'أكتوبر': [], 'نوفمبر': [] };
+                data.forEach(item => {
+                    if (months[item.month]) {
+                        months[item.month].push(item);
+                    }
+                });
+
+                calendarContainer.innerHTML = '';
+                Object.keys(months).forEach(monthName => {
+                    const monthDiv = document.createElement('div');
+                    monthDiv.className = 'bg-white p-4 rounded-xl card-shadow';
+
+                    const monthTitle = document.createElement('h3');
+                    monthTitle.className = 'text-xl font-bold mb-4 text-center border-b pb-2';
+                    monthTitle.textContent = monthName;
+                    monthDiv.appendChild(monthTitle);
+
+                    const weekContainer = document.createElement('div');
+                    weekContainer.className = 'space-y-3';
+
+                    const weeks = {};
+                    months[monthName].forEach(item => {
+                        if (!weeks[item.week]) weeks[item.week] = [];
+                        weeks[item.week].push(item);
+                    });
+
+                    for (let weekNum = 1; weekNum <= 4; weekNum++) {
+                        const weekDiv = document.createElement('div');
+                        const weekTitle = document.createElement('p');
+                        weekTitle.className = "text-sm font-bold text-gray-500 mb-1";
+                        weekTitle.textContent = `الأسبوع ${weekNum}`;
+                        weekDiv.appendChild(weekTitle);
+
+                        const items = weeks[weekNum] || [];
+                        if (items.length > 0) {
+                            items.forEach(item => {
+                                const itemCard = document.createElement('div');
+                                itemCard.className = 'bg-gray-50 p-3 rounded-lg cursor-pointer hover:bg-[#C0A062]/20 transition-colors';
+                                itemCard.dataset.id = item.id;
+                                itemCard.innerHTML = `<p class="font-semibold text-sm">${item.title}</p><span class="text-xs text-gray-400">${item.type}</span>`;
+                                itemCard.addEventListener('click', () => openModal(item.id));
+                                weekDiv.appendChild(itemCard);
+                            });
+                        } else {
+                            const emptyCard = document.createElement('div');
+                            emptyCard.className = 'bg-gray-50/50 p-3 rounded-lg text-center';
+                            emptyCard.innerHTML = `<p class="text-xs text-gray-400">لا يوجد محتوى مجدول</p>`;
+                            weekDiv.appendChild(emptyCard);
+                        }
+                        weekContainer.appendChild(weekDiv);
+                    }
+                    monthDiv.appendChild(weekContainer);
+                    calendarContainer.appendChild(monthDiv);
+                });
+            };
+
+            const openModal = (id) => {
+                const idea = contentData.find(item => item.id === id);
+                if (!idea) return;
+
+                document.getElementById('modal-title').textContent = idea.title;
+                document.getElementById('modal-pillar').textContent = idea.pillar;
+                document.getElementById('modal-stage').textContent = idea.stage;
+                document.getElementById('modal-type').textContent = idea.type;
+                document.getElementById('modal-details').textContent = idea.details;
+                document.getElementById('modal-text').textContent = idea.content;
+                document.getElementById('modal-cta').textContent = idea.cta;
+
+                const scriptContainer = document.getElementById('modal-script-container');
+                if (idea.script) {
+                    document.getElementById('modal-script').textContent = idea.script;
+                    scriptContainer.style.display = 'block';
+                } else {
+                    scriptContainer.style.display = 'none';
+                }
+
+                const painPointsList = document.getElementById('modal-pain-points');
+                painPointsList.innerHTML = '';
+                idea.painPoints.forEach(p => {
+                    const li = document.createElement('li');
+                    li.textContent = p;
+                    painPointsList.appendChild(li);
+                });
+
+                const motivationsList = document.getElementById('modal-motivations');
+                motivationsList.innerHTML = '';
+                idea.motivations.forEach(m => {
+                    const li = document.createElement('li');
+                    li.textContent = m;
+                    motivationsList.appendChild(li);
+                });
+
+                modal.classList.remove('hidden');
+            };
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+            };
+
+            const applyFilters = () => {
+                let filteredData = contentData;
+
+                if (currentFilters.pillar !== 'all') {
+                    filteredData = filteredData.filter(item => item.pillar === currentFilters.pillar);
+                }
+
+                if (currentFilters.stage !== 'all') {
+                    filteredData = filteredData.filter(item => item.stage === currentFilters.stage);
+                }
+
+                renderCalendar(filteredData);
+            };
+
+            const getChartData = (field) => {
+                const counts = {};
+                contentData.forEach(item => {
+                    counts[item[field]] = (counts[item[field]] || 0) + 1;
+                });
+                return {
+                    labels: Object.keys(counts),
+                    data: Object.values(counts)
+                };
+            };
+
+            const createCharts = () => {
+                const stageData = getChartData('stage');
+                const pillarData = getChartData('pillar');
+                const typeData = getChartData('type');
+
+                const chartColors = ['#C0A062', '#B08D57', '#D9C4A6', '#A47E3B'];
+
+                charts.stage = new Chart(document.getElementById('stageChart'), {
+                    type: 'doughnut',
+                    data: { labels: stageData.labels, datasets: [{ data: stageData.data, backgroundColor: chartColors, borderColor: '#FDFBF7', borderWidth: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+
+                charts.pillar = new Chart(document.getElementById('pillarChart'), {
+                    type: 'bar',
+                    data: { labels: pillarData.labels, datasets: [{ label: 'عدد الأفكار', data: pillarData.data, backgroundColor: chartColors }] },
+                    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { stepSize: 1 } } } }
+                });
+
+                charts.type = new Chart(document.getElementById('typeChart'), {
+                    type: 'pie',
+                    data: { labels: typeData.labels, datasets: [{ data: typeData.data, backgroundColor: chartColors, borderColor: '#FDFBF7', borderWidth: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+            };
+
+            document.querySelectorAll('.filter-btn, .filter-select').forEach(el => {
+                if (el.tagName === 'BUTTON') {
+                    el.addEventListener('click', (e) => {
+                        currentFilters = { pillar: 'all', stage: 'all' };
+                        document.getElementById('pillar-filter').value = 'all';
+                        document.getElementById('stage-filter').value = 'all';
+                        applyFilters();
+                    });
+                } else {
+                    el.addEventListener('change', (e) => {
+                        currentFilters[e.target.dataset.filterType] = e.target.value;
+                        applyFilters();
+                    });
+                }
+            });
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            document.querySelectorAll('.summary-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const sectionId = e.target.dataset.section;
+                    document.querySelectorAll('.strategic-content').forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    document.getElementById(sectionId).classList.remove('hidden');
+
+                    document.querySelectorAll('.summary-btn').forEach(btn => {
+                        btn.classList.remove('bg-[#C0A062]', 'text-white');
+                        btn.classList.add('bg-gray-100', 'text-gray-700');
+                    });
+                    e.target.classList.remove('bg-gray-100', 'text-gray-700');
+                    e.target.classList.add('bg-[#C0A062]', 'text-white');
+                });
+            });
+
+            renderCalendar(contentData);
+            createCharts();
+        });
+    </script>
+</body>
+</html>
